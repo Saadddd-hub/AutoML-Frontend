@@ -1,44 +1,17 @@
-export type JobStatus = "pending" | "running" | "completed" | "failed";
+export type Metrics = Record<string, number>;
 
-export interface StatusResponse {
-    job_id: string;
-    status: JobStatus;
-    progress: number;
-    message?: string;
-    logs?: string[];
+export interface Results {
+  target_column: string;
+  task_type: string;
+  best_model: string;
+  accuracy: number;
+  leaderboard: [model: string, score: number][];
+  cv_results: Record<string, { cv_mean: number; cv_std: number }>;
+  metrics: Record<string, Metrics>;
 }
 
-export interface ModelResult {
-    name: string;
-    accuracy: number;
-    precision: number;
-    recall: number;
-    f1: number;
-    cv_mean?: number;
-    cv_std?: number;
-}
-
-export interface ResultsResponse {
-    job_id: string;
-    best_model: string;
-    accuracy: number;
-    leaderboard: ModelResult[];
-    metrics: {
-        accuracy: number;
-        precision: number;
-        recall: number;
-        f1: number;
-    };
-    cross_validation?: {
-        mean: number;
-        std: number;
-        scores: number[];
-    };
-}
-
-export interface Toast {
-    id: string;
-    type: "success" | "error" | "info";
-    message: string;
-    exiting?: boolean;
+export interface Status {
+  status: "pending" | "running" | "completed" | "failed";
+  progress: number;
+  error?: string;
 }

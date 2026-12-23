@@ -1,28 +1,30 @@
-//const BASE = "http://127.0.0.1:8000";
+import type { Results, Status } from "./types";
+
 const BASE = "https://automl-ml-engine.onrender.com";
 
-export async function uploadFile(file: File): Promise<{ job_id: string }> {
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch(`${BASE}/upload/`, { method: "POST", body: form });
-    if (!res.ok) throw new Error(`Upload failed: ${res.statusText}`);
-    return res.json();
+export class ApiError extends Error {}
+
+// The backend reports many errors as HTTP 200 with an `error` field, so check both.
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(BASE + path, init);
+  } catch {
+    throw new Error("Could not reach the server. Check your connection and try again.");
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body) throw new Error(`The server returned an error (${res.status}). Try again in a minute.`);
+  // A failed training run has both `status` and `error`; let the caller show it.
+  if (body.error && !body.status) throw new ApiError(String(body.error));
+  return body as T;
 }
 
-export async function startTraining(jobId: string): Promise<unknown> {
-    const res = await fetch(`${BASE}/train/${jobId}`, { method: "POST" });
-    if (!res.ok) throw new Error(`Training start failed: ${res.statusText}`);
-    return res.json();
+export function uploadFile(file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return request<{ job_id: string }>("/upload/", { method: "POST", body: form });
 }
 
-export async function getStatus(jobId: string) {
-    const res = await fetch(`${BASE}/status/${jobId}`);
-    if (!res.ok) throw new Error(`Status fetch failed: ${res.statusText}`);
-    return res.json();
-}
-
-export async function getResults(jobId: string) {
-    const res = await fetch(`${BASE}/results/${jobId}`);
-    if (!res.ok) throw new Error(`Results fetch failed: ${res.statusText}`);
-    return res.json();
-}
+export const startTraining = (jobId: string) => request(`/train/${jobId}`, { method: "POST" });
+export const getStatus = (jobId: string) => request<Status>(`/status/${jobId}`);
+export const getResults = (jobId: string) => request<Results>(`/results/${jobId}`);
